@@ -1,0 +1,185 @@
+# =========================================
+# Google Stock Price Prediction using LSTM
+# =========================================
+
+# =========================================
+# 1. Install Library
+# =========================================
+
+!pip install yfinance
+
+# =========================================
+# 2. Import Libraries
+# =========================================
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import yfinance as yf
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, LSTM, Dropout
+
+from sklearn.preprocessing import MinMaxScaler
+
+# =========================================
+# 3. Load Google Stock Data
+# =========================================
+
+data = yf.download(
+    'GOOGL',
+    start='2012-01-01',
+    end='2020-01-01'
+)
+
+# Use Open price only
+dataset = data[['Open']].values
+
+# =========================================
+# 4. Feature Scaling
+# =========================================
+
+scaler = MinMaxScaler(feature_range=(0,1))
+
+dataset_scaled = scaler.fit_transform(dataset)
+
+# =========================================
+# 5. Train-Test Split
+# =========================================
+
+train_size = int(len(dataset_scaled) * 0.8)
+
+train_data = dataset_scaled[:train_size]
+
+test_data = dataset_scaled[train_size - 60:]
+
+# =========================================
+# 6. Create Training Sequences
+# =========================================
+
+X_train = []
+y_train = []
+
+for i in range(60, len(train_data)):
+
+    X_train.append(train_data[i-60:i, 0])
+
+    y_train.append(train_data[i, 0])
+
+X_train = np.array(X_train)
+y_train = np.array(y_train)
+
+# Reshape for LSTM
+X_train = X_train.reshape(
+    X_train.shape[0],
+    X_train.shape[1],
+    1
+)
+
+# =========================================
+# 7. Build LSTM Model
+# =========================================
+
+model = Sequential([
+
+    LSTM(
+        50,
+        return_sequences=True,
+        input_shape=(X_train.shape[1], 1)
+    ),
+
+    Dropout(0.2),
+
+    LSTM(
+        50,
+        return_sequences=True
+    ),
+
+    Dropout(0.2),
+
+    LSTM(50),
+
+    Dropout(0.2),
+
+    Dense(1)
+])
+
+# =========================================
+# 8. Compile Model
+# =========================================
+
+model.compile(
+    optimizer='adam',
+    loss='mean_squared_error'
+)
+
+# =========================================
+# 9. Train Model
+# =========================================
+
+model.fit(
+    X_train,
+    y_train,
+    epochs=5,
+    batch_size=32
+)
+
+# =========================================
+# 10. Prepare Test Data
+# =========================================
+
+X_test = []
+y_test = []
+
+for i in range(60, len(test_data)):
+
+    X_test.append(test_data[i-60:i, 0])
+
+    y_test.append(test_data[i, 0])
+
+X_test = np.array(X_test)
+
+# Reshape for LSTM
+X_test = X_test.reshape(
+    X_test.shape[0],
+    X_test.shape[1],
+    1
+)
+
+# =========================================
+# 11. Predict Stock Prices
+# =========================================
+
+predicted = model.predict(X_test)
+
+predicted = scaler.inverse_transform(predicted)
+
+# Real stock prices
+real = scaler.inverse_transform(test_data[60:])
+
+# =========================================
+# 12. Plot Results
+# =========================================
+
+plt.figure(figsize=(10,5))
+
+plt.plot(
+    real,
+    color='red',
+    label='Real Price'
+)
+
+plt.plot(
+    predicted,
+    color='blue',
+    label='Predicted Price'
+)
+
+plt.title('Google Stock Price Prediction (LSTM)')
+
+plt.xlabel('Time')
+plt.ylabel('Stock Price')
+
+plt.legend()
+
+plt.show()

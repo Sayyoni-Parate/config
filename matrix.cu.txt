@@ -1,0 +1,123 @@
+%%writefile matrix_mul.cu
+
+
+%%writefile matrix_mul.cu
+#include <iostream>
+using namespace std;
+
+// CUDA kernel function for matrix multiplication
+__global__ void matrixMul(int *A, int *B, int *C, int rowA, int colA, int colB) {
+
+    // Calculate row index of current thread
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+
+    // Calculate column index of current thread
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+
+    // Ensure thread works within matrix dimensions
+    if (row < rowA && col < colB) {
+
+        int sum = 0;
+
+        // Perform multiplication for one element of result matrix
+        for (int k = 0; k < colA; k++) {
+            sum += A[row * colA + k] * B[k * colB + col];
+        }
+
+        // Store result in output matrix
+        C[row * colB + col] = sum;
+    }
+}
+
+int main() {
+
+    int rowA, colA, colB;
+
+    cout << "Enter rows and columns of Matrix A: ";
+    cin >> rowA >> colA;
+
+    cout << "Enter columns of Matrix B: ";
+    cin >> colB;
+
+    // Host matrices (CPU memory)
+    int *h_A = new int[rowA * colA];
+    int *h_B = new int[colA * colB];
+    int *h_C = new int[rowA * colB];
+
+    cout << "Enter elements of Matrix A:\n";
+    for (int i = 0; i < rowA * colA; i++)
+        cin >> h_A[i];
+
+    cout << "Enter elements of Matrix B:\n";
+    for (int i = 0; i < colA * colB; i++)
+        cin >> h_B[i];
+
+    int sizeA = rowA * colA * sizeof(int);
+    int sizeB = colA * colB * sizeof(int);
+    int sizeC = rowA * colB * sizeof(int);
+
+    // Device pointers (GPU memory)
+    int *d_A, *d_B, *d_C;
+
+    // Allocate memory on GPU
+    cudaMalloc((void**)&d_A, sizeA);
+    cudaMalloc((void**)&d_B, sizeB);
+    cudaMalloc((void**)&d_C, sizeC);
+
+    // Copy matrices from CPU to GPU
+    cudaMemcpy(d_A, h_A, sizeA, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_B, h_B, sizeB, cudaMemcpyHostToDevice);
+
+    // Define block size (16x16 threads)
+    dim3 threadsPerBlock(16, 16);
+
+    // Calculate number of blocks required
+    dim3 blocksPerGrid(
+        (colB + 15) / 16,
+        (rowA + 15) / 16
+    );
+
+    // Launch CUDA kernel
+    matrixMul<<<blocksPerGrid, threadsPerBlock>>>
+    (d_A, d_B, d_C, rowA, colA, colB);
+
+    // Copy result matrix from GPU to CPU
+    cudaMemcpy(h_C, d_C, sizeC, cudaMemcpyDeviceToHost);
+
+    cout << "Result Matrix:\n";
+
+    for (int i = 0; i < rowA; i++) {
+
+        for (int j = 0; j < colB; j++) {
+
+            cout << h_C[i * colB + j] << " ";
+        }
+
+        cout << endl;
+    }
+
+    // Free GPU memory
+    cudaFree(d_A);
+    cudaFree(d_B);
+    cudaFree(d_C);
+
+    // Free CPU memory
+    delete[] h_A;
+    delete[] h_B;
+    delete[] h_C;
+
+    return 0;
+}
+
+
+
+
+!nvidia-smi
+
+
+
+!/usr/local/cuda/bin/nvcc matrix_mul.cu -o matrix_mul
+
+
+
+!./matrix_mul

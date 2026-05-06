@@ -1,0 +1,171 @@
+# =========================================
+# Binary Classification using Deep Neural Network
+# IMDB Dataset
+# =========================================
+
+# =========================================
+# 1. Import Libraries
+# =========================================
+
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt
+
+# =========================================
+# 2. Load Dataset
+# =========================================
+
+num_words = 10000
+
+(x_train, y_train), (x_test, y_test) = keras.datasets.imdb.load_data(
+    num_words=num_words
+)
+
+print("Training samples:", len(x_train))
+print("Test samples:", len(x_test))
+
+# =========================================
+# 3. Preprocessing (Padding)
+# =========================================
+
+max_length = 200
+
+x_train = keras.preprocessing.sequence.pad_sequences(
+    x_train,
+    maxlen=max_length
+)
+
+x_test = keras.preprocessing.sequence.pad_sequences(
+    x_test,
+    maxlen=max_length
+)
+
+# =========================================
+# 4. Build Model
+# =========================================
+
+model = keras.Sequential([
+
+    layers.Embedding(
+        input_dim=num_words,
+        output_dim=128,
+        input_length=max_length
+    ),
+
+    layers.Flatten(),
+
+    layers.Dense(
+        128,
+        activation='relu'
+    ),
+
+    layers.Dense(
+        64,
+        activation='relu'
+    ),
+
+    layers.Dense(
+        1,
+        activation='sigmoid'
+    )
+])
+
+# =========================================
+# 5. Compile Model
+# =========================================
+
+model.compile(
+    optimizer='adam',
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+# =========================================
+# 6. Train Model
+# =========================================
+
+history = model.fit(
+    x_train,
+    y_train,
+    epochs=5,
+    batch_size=128,
+    validation_split=0.2
+)
+
+# =========================================
+# 7. Evaluate Model
+# =========================================
+
+test_loss, test_acc = model.evaluate(
+    x_test,
+    y_test
+)
+
+print("Test Accuracy:", test_acc)
+
+# =========================================
+# 8. Predictions
+# =========================================
+
+predictions = model.predict(x_test[:5])
+
+for i, pred in enumerate(predictions):
+
+    print(
+        f"Review {i+1}: "
+        f"{'Positive' if pred > 0.5 else 'Negative'}"
+    )
+
+# =========================================
+# 9. Plot Accuracy
+# =========================================
+
+plt.figure(figsize=(8,5))
+
+plt.plot(
+    history.history['accuracy'],
+    label='train accuracy'
+)
+
+plt.plot(
+    history.history['val_accuracy'],
+    label='val accuracy'
+)
+
+plt.legend()
+
+plt.title("Accuracy")
+
+plt.xlabel("Epochs")
+plt.ylabel("Accuracy")
+
+plt.show()
+
+\n
+
+# =========================================
+# 10. Plot Loss
+# =========================================
+
+plt.figure(figsize=(8,5))
+
+plt.plot(
+    history.history['loss'],
+    label='train loss'
+)
+
+plt.plot(
+    history.history['val_loss'],
+    label='val loss'
+)
+
+plt.legend()
+
+plt.title("Loss")
+
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+
+plt.show()

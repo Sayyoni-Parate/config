@@ -1,0 +1,130 @@
+# =========================================
+# Letter Recognition using MLP Classifier
+# =========================================
+
+# =========================================
+# 1. Install Required Libraries
+# =========================================
+
+!pip install pandas scikit-learn yellowbrick
+
+# =========================================
+# 2. Import Libraries
+# =========================================
+
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import accuracy_score
+
+from yellowbrick.classifier import confusion_matrix
+
+# =========================================
+# 3. Upload Dataset in Colab
+# =========================================
+
+from google.colab import files
+
+uploaded = files.upload()
+
+# =========================================
+# 4. Load Dataset
+# =========================================
+
+dataset = pd.read_csv(
+    "2_letter_recognition.data",
+    sep=","
+)
+
+print(dataset.head())
+
+# =========================================
+# 5. Split Features and Labels
+# =========================================
+
+X = dataset.iloc[:, 1:17]
+
+Y = dataset.select_dtypes(include=[object])
+
+# =========================================
+# 6. Train-Test Split
+# =========================================
+
+X_train, X_validation, Y_train, Y_validation = train_test_split(
+    X,
+    Y,
+    test_size=0.20,
+    random_state=10
+)
+
+# =========================================
+# 7. Feature Scaling
+# =========================================
+
+scaler = StandardScaler()
+
+scaler.fit(X_train)
+
+X_train = scaler.transform(X_train)
+
+X_validation = scaler.transform(X_validation)
+
+# =========================================
+# 8. Create MLP Classifier Model
+# =========================================
+
+mlp = MLPClassifier(
+    hidden_layer_sizes=(250, 300),
+    max_iter=1000000,
+    activation='logistic'
+)
+
+# =========================================
+# 9. Confusion Matrix Visualization
+# =========================================
+
+cm = confusion_matrix(
+    mlp,
+    X_train,
+    Y_train,
+    X_validation,
+    Y_validation,
+    classes="A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z".split(',')
+)
+
+# =========================================
+# 10. Train Model
+# =========================================
+
+cm.fit(
+    X_train,
+    Y_train.values.ravel()
+)
+
+# =========================================
+# 11. Evaluate Model
+# =========================================
+
+cm.score(
+    X_validation,
+    Y_validation
+)
+
+# =========================================
+# 12. Predictions
+# =========================================
+
+predictions = cm.predict(X_validation)
+
+print(predictions)
+
+# =========================================
+# 13. Accuracy
+# =========================================
+
+print(
+    "Accuracy:",
+    accuracy_score(Y_validation, predictions)
+)

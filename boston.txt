@@ -1,0 +1,155 @@
+# =========================================
+# 1. Import Libraries
+# =========================================
+
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow import keras
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import fetch_openml
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# =========================================
+# 2. Load Dataset
+# =========================================
+
+boston = fetch_openml(name="boston", version=1, as_frame=True)
+
+X = boston.data
+y = boston.target.astype(float)
+
+print("Dataset Shape:", X.shape)
+print(X.head())
+
+# =========================================
+# 3. Train-Test Split
+# =========================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# =========================================
+# 4. Feature Scaling
+# =========================================
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# =========================================
+# 5. Build Deep Neural Network Model
+# =========================================
+
+model = keras.Sequential([
+    keras.layers.Dense(
+        64,
+        activation='relu',
+        input_shape=(X_train.shape[1],)
+    ),
+
+    keras.layers.Dense(
+        32,
+        activation='relu'
+    ),
+
+    keras.layers.Dense(
+        16,
+        activation='relu'
+    ),
+
+    keras.layers.Dense(
+        1
+    )  # Linear Regression Output
+])
+
+# =========================================
+# 6. Compile Model
+# =========================================
+
+model.compile(
+    optimizer='adam',
+    loss='mse',
+    metrics=['mae']
+)
+
+# =========================================
+# 7. Train Model
+# =========================================
+
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=100,
+    batch_size=16,
+    validation_split=0.2,
+    verbose=1
+)
+
+# =========================================
+# 8. Evaluate Model
+# =========================================
+
+loss, mae = model.evaluate(X_test, y_test)
+
+print("\nTest MSE:", loss)
+print("Test MAE:", mae)
+
+# =========================================
+# 9. Predictions
+# =========================================
+
+y_pred = model.predict(X_test)
+
+print("\nSample Predictions:")
+
+for i in range(5):
+    print(
+        f"Actual: {y_test.iloc[i]:.2f}, "
+        f"Predicted: {y_pred[i][0]:.2f}"
+    )
+
+# =========================================
+# 10. Plot Loss Graph
+# =========================================
+
+plt.figure(figsize=(8,5))
+
+plt.plot(
+    history.history['loss'],
+    label='Train Loss'
+)
+
+plt.plot(
+    history.history['val_loss'],
+    label='Validation Loss'
+)
+
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.title("Model Loss")
+
+plt.legend()
+
+plt.show()
+
+#Predicted vs Actual Values Scatter Plot
+plt.figure(figsize=(10, 6))
+sns.scatterplot(x=y_test, y=y_pred.flatten())
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.title('Actual vs. Predicted Values')
+plt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()], 'r--') # Plot a diagonal line for perfect predictions
+plt.grid(True)
+plt.show()
+
+
+# MSE : The average of the squared differences between predicted and actual values.
+# MAE: The average of the absolute differences between predicted and actual values.
